@@ -96,9 +96,11 @@ def exit_delta_task_id(step: int, task_id: str) -> str:
     readers apply writes under it as the anchor checkpoint's own pending writes.
     """
     parts = str(uuid.UUID(task_id)).split("-")
-    synthetic = f"{step:08d}-{parts[1]}-{parts[2]}-{parts[3]}-{parts[4]}"
+    # Initial input writes use step -1. Share the zero prefix with step 0
+    # and reserve distinct suffixes for their otherwise null task IDs.
+    synthetic = f"{max(step, 0):08d}-{parts[1]}-{parts[2]}-{parts[3]}-{parts[4]}"
     if synthetic == NULL_TASK_ID:
-        return f"{step:08d}-0000-0000-0000-000000000001"
+        return str(uuid.UUID(int=1 if step < 0 else 2))
     return synthetic
 
 

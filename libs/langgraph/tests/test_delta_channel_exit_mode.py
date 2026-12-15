@@ -27,6 +27,13 @@ from langgraph.types import Command, Durability, interrupt
 pytestmark = pytest.mark.anyio
 
 
+def test_exit_delta_input_precedes_step_zero() -> None:
+    initial, first, second = (
+        uuid.UUID(exit_delta_task_id(step, NULL_TASK_ID)) for step in (-1, 0, 1)
+    )
+    assert uuid.UUID(NULL_TASK_ID) < initial < first < second
+
+
 def test_exit_delta_task_id_is_valid_uuid_and_ordered() -> None:
     """Exit-mode synthetic task ids must parse as UUID and sort by superstep."""
     tid = "4f7226e4-0270-bf16-1ef8-fb321bef9f3d"
