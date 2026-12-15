@@ -10,6 +10,30 @@ from langgraph.types import Command
 pytestmark = pytest.mark.anyio
 
 
+async def test_parent_command_awaits_conditional_edge() -> None:
+    class State(TypedDict):
+        value: int
+
+    def update_parent(state: dict[str, int]) -> Command:
+        return Command(graph=Command.PARENT, update={"value": state["value"] + 1})
+
+    routed: list[int] = []
+
+    async def route(state: dict[str, int]) -> str:
+        routed.append(state["value"])
+        return END
+
+    child = (
+        StateGraph(State).add_node("update", update_parent).add_edge(START, "update")
+    )
+    parent = StateGraph(State).add_node("child", child.compile())
+    parent.add_edge(START, "child")
+    parent.add_conditional_edges("child", route)
+
+    assert await parent.compile().ainvoke({"value": 1}) == {"value": 2}
+    assert routed == [2]
+
+
 async def test_parent_command_from_nested_subgraph() -> None:
     class ParentState(TypedDict):
         jump_from_idx: int
